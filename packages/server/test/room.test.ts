@@ -106,6 +106,39 @@ describe("Room", () => {
     expect(room.configure("u1", { turnSeconds: 60 })).toBe("bad_state");
   });
 
+  it("lets the Mark pick a showdown card while the Boss is still picking", () => {
+    let checked = 0;
+    for (let seed = 1; seed < 30 && !checked; seed++) {
+      const { room } = setup(3);
+      const conns = [new TestConn("c1", "u1", "Ann"), new TestConn("c2", "u2", "Ben"), new TestConn("c3", "u3", "Cy")];
+      for (const c of conns) room.join(c);
+      room.start("u1", seed);
+      for (let i = 0; i < 400 && room.status === "playing"; i++) {
+        const g = room["game"]!;
+        const p = g.pending!;
+        if (p.kind === "showdown" && p.as === "boss") {
+          const markConn = conns[g.s.job!.mark];
+          const early = markConn.of("ask").filter((m) => m.askId < 0).at(-1);
+          if (!early) break; // the Mark had nothing to fight with
+          const card = markConn.view()!.players[early.ask.seat].hand.find((c) => c.kind === "S" || c.kind === "F")!;
+          expect(room.answer(markConn.id, early.askId, { kind: "showdown", cardId: card.id })).toBeNull();
+          const bossConn = conns[p.seat];
+          const ask = bossConn.last("ask");
+          const bossCard = bossConn.view()!.players[p.seat].hand.find((c) => c.kind === "S" || c.kind === "F")!;
+          const before = markConn.of("ask").length;
+          expect(room.answer(bossConn.id, ask.askId, { kind: "showdown", cardId: bossCard.id })).toBeNull();
+          expect(g.s.job?.markCard?.id ?? g.s.discard.some((c) => c.id === card.id)).toBeTruthy();
+          // the Mark was never asked again for that card
+          expect(markConn.of("ask").slice(before).some((m) => m.ask.kind === "showdown")).toBe(false);
+          checked++;
+          break;
+        }
+        if (!playAll(room, conns, 1)) break;
+      }
+    }
+    expect(checked).toBe(1);
+  });
+
   it("never tells the table who is deciding on a Double-Cross or Backup", () => {
     let checked = 0;
     for (let seed = 1; seed < 40 && checked < 3; seed++) {

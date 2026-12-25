@@ -545,7 +545,7 @@ function Pick({
                 cardSound();
                 buzz("tap");
                 // a couch table: friends only, a quicker clock so the room isn't kept waiting
-                sess.client.create({ players, stakes: buyIn, isPrivate: true, turnSeconds: TV_TURN_SECONDS });
+                sess.client.create({ players, stakes: buyIn, isPrivate: true, turnSeconds: TV_TURN_SECONDS, tv: true });
               }}
               aria-label="Play on a TV"
             >
@@ -1219,6 +1219,7 @@ export function OnlineTable({ sess, onExit, onWin, onEnd, tv }: { sess: OnlineSe
         bubbleLooks={looks}
         watching={sess.seat === null}
         follow={tv}
+        controller={!tv && !!room.tv && sess.seat !== null}
         away={away}
         clock={<TurnClock sess={sess} />}
         place={`Table ${room.code}`}

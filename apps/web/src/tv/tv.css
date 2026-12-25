@@ -100,3 +100,25 @@
   .tv-mode .seat { transition: box-shadow 0.3s, border-color 0.3s; }
   .tv-mode .seat.boss { animation: none; }
 }
+
+/* tonight's wins, in the empty corner where a phone would show its choices */
+.tv-tonight {
+  position: fixed;
+  right: 2vw;
+  bottom: 3vh;
+  z-index: 40;
+  min-width: 14vw;
+  padding: 1.4vh 1.4vw;
+  border-radius: 1.4vh;
+  background: rgba(0, 0, 0, 0.55);
+  border: 0.25vh solid rgba(243, 198, 75, 0.6);
+  font-size: 2.6vh;
+  text-align: left;
+}
+.tv-tonight-head { font-family: var(--title); color: #f3c64b; letter-spacing: 0.1em; font-size: 2.2vh; margin-bottom: 0.6vh; }
+.tv-tonight-row { display: flex; justify-content: space-between; gap: 2vw; font-weight: 700; }
+.tv-tonight-row b { color: #f3c64b; }
+/* the big moments read from across the room */
+.tv-mode .banner { transform-origin: center; scale: 1.35; }
+.tv-mode .banner.b-doubleCross,
+.tv-mode .banner.b-result { scale: 1.6; }

@@ -88,6 +88,7 @@ export function Table({
   bubbleLooks,
   watching = false,
   follow = false,
+  controller = false,
   away,
   clock,
   mistakes,
@@ -142,6 +143,8 @@ export function Table({
   watching?: boolean;
   /** TV Mode: turn the table so this turn's Boss is always in the front seat (watching only) */
   follow?: boolean;
+  /** TV Mode phone: the table is on the TV, so an upright phone always plays the list view */
+  controller?: boolean;
   /** online: seats whose player has dropped or is on autopilot */
   away?: Record<number, "away" | "bot">;
   /** online: the turn clock, shown on your action panel */
@@ -159,7 +162,8 @@ export function Table({
   const HUMAN = follow ? (t.shown?.state.boss ?? seat) : seat;
   const prefs = usePrefs();
   // a phone held upright plays upright, as a list (unless the player picked sideways in Settings)
-  const upright = prefs.upright && !follow;
+  // TV Mode phones are the players' hands: held upright, they get the simple list view, never the felt
+  const upright = (prefs.upright || controller) && !follow;
   // TV Mode always draws the wide table: the front seat is bottom left, and everything is bigger
   const { L, scale, dx, dy } = useLayout(upright && !follow, follow);
   const reduce = reducedMotion(prefs);

@@ -49,6 +49,8 @@ export interface RoomInfo {
   games: number;
   /** a ranked table: one game, people only, no coaching on the table */
   ranked?: boolean;
+  /** TV Mode: the table is on a big screen and the phones are the players' hands */
+  tv?: boolean;
 }
 
 export interface RoomSummary {
@@ -69,6 +71,8 @@ export interface CreateRoomOptions {
   rules?: Partial<RuleOptions>;
   /** bots for empty chairs: "easy" | "normal" (default) | "hard" */
   botLevel?: BotLevel;
+  /** TV Mode table */
+  tv?: boolean;
 }
 
 /** A Frame numbered within the current game, with state already filtered for the receiver. */

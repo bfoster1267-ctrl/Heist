@@ -9,6 +9,8 @@ import type { OnlineSession } from "./session";
 
 /** Frames waiting when the table opens beyond this many are fast-forwarded (joining a game in progress). */
 const CATCH_UP = 12;
+/** TV Mode: how long a phone waits before its own flip, so the room sees it on the TV first. */
+const TV_FLIP_LAG_MS = 900;
 
 /** Make a table source bound to one online session. Create it once per table. */
 export function onlineSource(sess: OnlineSession) {
@@ -29,6 +31,7 @@ export function onlineSource(sess: OnlineSession) {
     const timer = useRef<number | null>(null);
     const game = useRef(0);
     const late = useRef(new Map<number, () => void>());
+    const heldFlip = useRef(new WeakSet<Frame>());
     /** Cancel frames still waiting on a card flight; returns the newest one. */
     const dropLate = () => {
       let newest: (() => void) | undefined;
@@ -61,8 +64,19 @@ export function onlineSource(sess: OnlineSession) {
         return;
       }
       const f = queue.current.shift()!;
+      // TV Mode: a phone never runs ahead of the TV, and the flip shows on the TV first
+      const tv = !!sess.room?.tv && seat >= 0;
+      if (tv && (f.ev.t === "reveal" || f.ev.t === "hacked") && !heldFlip.current.has(f)) {
+        heldFlip.current.add(f);
+        queue.current.unshift(f);
+        timer.current = window.setTimeout(() => {
+          timer.current = null;
+          pump();
+        }, TV_FLIP_LAG_MS);
+        return;
+      }
       record(f);
-      const sp = speedRef.current;
+      const sp = tv ? 1 : speedRef.current;
       const before = shownRef.current?.state ?? f.state;
       const flightMs = flightHook.current ? flightHook.current(f.ev, before, f.state) : 0;
       sfx(f.ev, seat, f.state);
