@@ -46,7 +46,18 @@ const WhatLostYou = lazy(() => import("./account/WhatLostYou").then((m) => ({ de
 const ProModal = lazy(() => import("./account/ProModal").then((m) => ({ default: m.ProModal })));
 import { checkStripeProReturn } from "./account/pro";
 
+const TvMode = lazy(() => import("./tv/TvMode").then((m) => ({ default: m.TvMode })));
+
 export function App() {
+  // TV Mode: the big screen only shows the table (no lobby, chat, shop or ads)
+  if (location.pathname === "/tv")
+    return (
+      <AccountProvider>
+        <Suspense fallback={null}>
+          <TvMode onExit={() => location.assign("/tv")} />
+        </Suspense>
+      </AccountProvider>
+    );
   return (
     <AccountProvider>
       <Game />

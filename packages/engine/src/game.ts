@@ -638,6 +638,7 @@ export class HeistGame {
     }
 
     // 4. SIDE BETS: Double-Cross, then bets
+    this.emit({ t: "tricks", when: "sideBets" }, "Last chance for tricks...");
     for (let i = 0; i < s.n; i++) {
       const p = (b + i) % s.n;
       const X = s.players[p].hand.find((c) => c.kind === "X");
@@ -716,6 +717,7 @@ export class HeistGame {
           }
         }
       }
+      this.emit({ t: "tricks", when: "backup" }, "Any Backup?");
       let played = true;
       while (played) {
         played = false;

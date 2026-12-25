@@ -394,7 +394,9 @@ export function Table({
   const flipShow = ev && (ev.t === "flip" || ev.t === "mark") && s.flip && t.ask?.kind !== "pickHideout" ? s.flip : null;
   const penCrew = s.players.filter((p) => p.pen > 0);
   const discardTop = s.discard[s.discard.length - 1];
-  const actor = t.ask ? HUMAN : ev && "seat" in ev && typeof ev.seat === "number" ? ev.seat : (s.job?.boss ?? s.boss);
+  // "Last chance for tricks": nobody in particular is up, so no seat lights (who holds a trick stays secret)
+  const tricks = !t.ask && ev?.t === "tricks";
+  const actor = t.ask ? HUMAN : tricks ? -1 : ev && "seat" in ev && typeof ev.seat === "number" ? ev.seat : (s.job?.boss ?? s.boss);
   const showdown = !!s.job && (s.job.revealed || ev?.t === "facedown");
   const peekWho = (seat: number): PeekWho => {
     const p = s.players[seat];
@@ -470,7 +472,7 @@ export function Table({
         <span />
         <span />
       </span>
-      {autoAsk ? `Coach: ${COACH_DOES[autoAsk.kind] ?? "playing this one for you"}` : `${s.players[actor].name}'s move`}
+      {autoAsk ? `Coach: ${COACH_DOES[autoAsk.kind] ?? "playing this one for you"}` : tricks ? (ev?.t === "tricks" && ev.when === "backup" ? "Any Backup?" : "Last chance for tricks...") : `${s.players[actor]?.name ?? ""}'s move`}
     </div>
   );
   // upright: chat bubbles come off the avatar, wherever its row or card is

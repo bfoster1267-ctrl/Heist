@@ -62,13 +62,15 @@ export class OnlineSession {
   /** the token this socket says hello with */
   private token: string | undefined;
 
-  constructor(name: string) {
-    this.token = storedToken();
+  /** guest: a screen of its own (the TV) that never signs in as, or writes over, the app's account */
+  constructor(name: string, private guest = false) {
+    this.token = guest ? undefined : storedToken();
     this.client = new HeistClient(serverUrl(), {
       name,
       token: this.token,
       onToken: (t) => {
         this.token = t;
+        if (guest) return;
         // A refreshed token for the account the app is signed in to. Never write over the app's
         // sign-in with a different account's token (a socket opened before the player signed in).
         const stored = storedToken();
@@ -108,6 +110,7 @@ export class OnlineSession {
    * Without this the socket stays the guest it said hello as, and the server turns down Ranked.
    */
   syncAccount() {
+    if (this.guest) return;
     const stored = storedToken();
     if (!stored || accountOf(stored) === accountOf(this.token)) return;
     this.token = stored;
@@ -225,6 +228,13 @@ export function session(name: string): OnlineSession {
   if (!current) current = new OnlineSession(name);
   void current.connect();
   return current;
+}
+
+/** A separate watch-only connection for the TV screen: a fresh guest, so it never holds anyone's hand. */
+export function tvSession(): OnlineSession {
+  const s = new OnlineSession("TV", true);
+  void s.connect();
+  return s;
 }
 
 /** The table code in an invite link: ?table=ABCDE */
