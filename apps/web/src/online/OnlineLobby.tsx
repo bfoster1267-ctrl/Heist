@@ -23,6 +23,9 @@ const Solitaire = lazy(() => import("../solitaire/Solitaire").then((m) => ({ def
 
 export { inviteCode };
 
+/** TV Mode tables give each decision 15 seconds (30 elsewhere), with the countdown on the TV. */
+const TV_TURN_SECONDS = 15;
+
 function useSession(sess: OnlineSession) {
   const [, force] = useState(0);
   useEffect(() => sess.subscribe(() => force((n) => n + 1)), [sess]);
@@ -535,6 +538,19 @@ function Pick({
             >
               Start a table
             </button>
+            <button
+              className="btn ghost huge"
+              disabled={!online || chips < buyIn}
+              onClick={() => {
+                cardSound();
+                buzz("tap");
+                // a couch table: friends only, a quicker clock so the room isn't kept waiting
+                sess.client.create({ players, stakes: buyIn, isPrivate: true, turnSeconds: TV_TURN_SECONDS });
+              }}
+              aria-label="Play on a TV"
+            >
+              Play on a TV
+            </button>
           </div>
         )}
         {ranked ? (
@@ -1024,6 +1040,11 @@ function RoomView({ sess, onLeave }: { sess: OnlineSession; onLeave: () => void 
           {room.players} players · Buy-in {room.stakes.toLocaleString()} · {room.isPrivate ? "Friends only" : "Open to anyone"}
         </div>
         {sess.seat === null && <div className="fine">You're watching this table.</div>}
+        {/* TV Mode: the table on a big screen, hands on phones */}
+        <div className="fine tv-hint">
+          Playing on a TV? Open <b>{location.host}/tv</b> on it and type <b>{room.code}</b>. Friends scan the code on the TV.
+          {room.turnSeconds !== 30 ? ` ${room.turnSeconds}-second turns.` : ""}
+        </div>
         <button
           className="btn ghost"
           onClick={() => {
@@ -1117,7 +1138,8 @@ function RoomView({ sess, onLeave }: { sess: OnlineSession; onLeave: () => void 
   );
 }
 
-function OnlineTable({ sess, onExit, onWin, onEnd }: { sess: OnlineSession; onExit: () => void; onWin: (won: number) => void; onEnd?: () => void }) {
+/** tv: the shared big screen (TV Mode): watch only, no table talk, no seat to take */
+export function OnlineTable({ sess, onExit, onWin, onEnd, tv }: { sess: OnlineSession; onExit: () => void; onWin: (won: number) => void; onEnd?: () => void; tv?: boolean }) {
   const room = sess.room!;
   const useSource = useMemo(() => onlineSource(sess), [sess]);
   const settings = useMemo(() => ({ players: room.players, name: sess.client.name ?? "", stakes: room.stakes }), [room.players, room.stakes, sess]);
@@ -1162,7 +1184,7 @@ function OnlineTable({ sess, onExit, onWin, onEnd }: { sess: OnlineSession; onEx
         settings={settings}
         seat={sess.seat ?? 0}
         useSource={useSource}
-        talk={talk}
+        talk={tv ? undefined : talk}
         bubbleLooks={looks}
         watching={sess.seat === null}
         away={away}
@@ -1185,7 +1207,7 @@ function OnlineTable({ sess, onExit, onWin, onEnd }: { sess: OnlineSession; onEx
           if (sess.seat !== null) onEnd?.();
         }}
         // a spectator can sit in for the next game; then only the host deals it (ranked tables play one game)
-        onAgain={room.ranked ? undefined : host ? () => sess.client.start() : sess.seat === null ? () => sess.client.sit() : undefined}
+        onAgain={room.ranked || tv ? undefined : host ? () => sess.client.start() : sess.seat === null ? () => sess.client.sit() : undefined}
         againLabel={!host && sess.seat === null ? "Take a seat" : undefined}
         forfeit={sess.seat !== null && !!sess.gameOver?.abandoned.includes(sess.seat)}
       />
@@ -1206,7 +1228,7 @@ function OnlineTable({ sess, onExit, onWin, onEnd }: { sess: OnlineSession; onEx
           </button>
         </div>
       )}
-      {sess.seat === null && room.status !== "over" && <div className="online-banner">You're watching this table</div>}
+      {sess.seat === null && !tv && room.status !== "over" && <div className="online-banner">You're watching this table</div>}
       <AnimatePresence>{card && <PlayerCard id={card} onClose={() => setCard(null)} />}</AnimatePresence>
 
     </>

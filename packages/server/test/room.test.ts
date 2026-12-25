@@ -68,6 +68,46 @@ describe("Room", () => {
     expect(room.info().seats[0].kind).toBe("open");
   });
 
+  it("TV Mode: a watch-only screen signed in as a seated player gets no hand and doesn't hold the seat", () => {
+    const { room } = setup(3);
+    const a = new TestConn("c1", "u1", "Ann");
+    const b = new TestConn("c2", "u2", "Ben");
+    room.join(a);
+    room.join(b);
+    expect(room.start("u1", 77)).toBeNull();
+    const tv = new TestConn("c9", "u1", "TV"); // the same account, asking only to watch
+    expect(room.join(tv, { spectate: true })).toBeNull();
+    expect(tv.last("room").you.seat).toBeNull();
+    playAll(room, [a, b], 40);
+    for (const f of tv.of("frames").flatMap((m) => m.frames)) expect(leaks(f.state, -1)).toEqual([]);
+    expect(tv.of("ask").length).toBe(0);
+    // Ann's phone drops: the TV doesn't count as Ann being there
+    room.disconnect("c1");
+    expect(room.info().seats[0].connected).toBe(false);
+  });
+
+  it("never tells the table who is deciding on a Double-Cross or Backup", () => {
+    let checked = 0;
+    for (let seed = 1; seed < 40 && checked < 3; seed++) {
+      const { room } = setup(3);
+      const conns = [new TestConn("c1", "u1", "Ann"), new TestConn("c2", "u2", "Ben"), new TestConn("c3", "u3", "Cy")];
+      for (const c of conns) room.join(c);
+      const spec = new TestConn("c4", "u4", "Spy");
+      room.join(spec, { spectate: true });
+      room.start("u1", seed);
+      playAll(room, conns);
+      const secret = conns.flatMap((c) => c.of("ask")).filter((m) => m.ask.kind === "doubleCross" || m.ask.kind === "backup");
+      if (!secret.length) continue;
+      checked++;
+      for (const c of [...conns, spec]) {
+        for (const w of c.of("waiting")) if (w.kind === "doubleCross" || w.kind === "backup") expect(conns.indexOf(c)).toBe(w.seat);
+      }
+      const frames = spec.of("frames").flatMap((m) => m.frames);
+      expect(frames.some((f) => f.ev.t === "tricks")).toBe(true);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it("plays a full game with humans and bots, sending each seat only what it may see", () => {
     const { room, store, overs } = setup(5);
     const a = new TestConn("c1", "u1", "Ann");

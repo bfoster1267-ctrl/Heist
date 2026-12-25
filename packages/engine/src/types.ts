@@ -228,6 +228,8 @@ export type GameEvent =
   | { t: "draw"; seat: number; count: number }
   | { t: "reshuffle"; count: number }
   | { t: "lastCall" }
+  /** a fixed pause before Double-Cross and before Backups, the same whether or not anyone holds one */
+  | { t: "tricks"; when: "sideBets" | "backup" }
   | { t: "penReturn"; seat: number; count: number }
   | { t: "fence"; seat: number; cardId: number }
   | { t: "bank"; seat: number; cardIds: number[] }

@@ -1,0 +1,84 @@
+/* TV Mode: read from a couch, three metres away */
+.tv-mode {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, var(--felt, #0f5a3c), var(--felt2, #0a3f2a));
+  color: #f4ead2;
+  font-family: var(--body);
+}
+.tv-mode.entry,
+.tv-mode.lobby {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+  padding: 4vh 4vw;
+  text-align: center;
+}
+.tv-title {
+  font-family: var(--title);
+  font-size: 9vh;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #f3c64b;
+}
+.tv-step { font-size: 4.5vh; font-weight: 700; }
+.tv-or { font-size: 3vh; opacity: 0.85; }
+.tv-fine { font-size: 2.4vh; opacity: 0.8; max-width: 70vw; }
+.tv-fine.err { color: #ffb4a8; opacity: 1; }
+.tv-form { display: flex; gap: 2vw; align-items: center; }
+.tv-input {
+  font: 700 7vh/1 var(--title);
+  letter-spacing: 0.2em;
+  width: 7.5em;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 1vh 2vw;
+  border-radius: 1.5vh;
+  border: 0.4vh solid #f3c64b;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+.tv-join { display: flex; align-items: center; gap: 5vw; }
+.tv-qr { width: 42vh; height: 42vh; border-radius: 2vh; box-shadow: 0 1vh 4vh rgba(0, 0, 0, 0.45); }
+.tv-join-text { display: flex; flex-direction: column; gap: 2vh; align-items: flex-start; text-align: left; }
+.tv-code {
+  font: 700 14vh/1 var(--title);
+  letter-spacing: 0.15em;
+  color: #fff;
+}
+.tv-seats { display: flex; flex-wrap: wrap; gap: 2vh 2vw; justify-content: center; }
+.tv-seat {
+  font-size: 3.6vh;
+  font-weight: 700;
+  padding: 1.4vh 2.4vw;
+  border-radius: 1.4vh;
+  background: rgba(0, 0, 0, 0.35);
+  border: 0.3vh solid rgba(243, 198, 75, 0.7);
+  animation: tv-sit 0.4s ease-out;
+}
+.tv-seat.open { opacity: 0.4; border-style: dashed; }
+.tv-seat.bot { opacity: 0.7; }
+.tv-seat.away { opacity: 0.5; }
+@keyframes tv-sit {
+  from { transform: scale(0.7); opacity: 0; }
+}
+.tv-clock {
+  position: fixed;
+  bottom: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  font-size: 3.4vh;
+  font-weight: 700;
+  padding: 1vh 2vw;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+.tv-clock b { color: #f3c64b; margin-left: 0.6em; font-size: 1.2em; }
+.tv-clock.hurry b { color: #ff7a66; }
+@media (prefers-reduced-motion: reduce) {
+  .tv-seat { animation: none; }
+}

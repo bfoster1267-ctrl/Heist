@@ -109,10 +109,12 @@ const FRAME_BUFFER = 150;
 const TIMEOUTS_TO_AUTOPILOT = 2;
 /** Rough time the table spends animating a frame, so a player's clock starts after they've seen the play. */
 const PLAYBACK_MS: Partial<Record<GameEvent["t"], number>> = {
-  reveal: 1700, result: 1800, lastCall: 1800, doubleCross: 1600, hacked: 1600, bustResult: 1400, fixerFixer: 1400,
+  reveal: 1700, result: 1800, tricks: 2500, lastCall: 1800, doubleCross: 1600, hacked: 1600, bustResult: 1400, fixerFixer: 1400,
   stuck: 1300, flip: 1300, wildcard: 1300, forged: 1300, deal: 1300,
 };
 const PLAYBACK_DEFAULT_MS = 700;
+/** Asked only of a player holding the card, so who is deciding would give the card away. */
+const SECRET_ASKS = new Set<Ask["kind"]>(["doubleCross", "backup"]);
 /** one drink per player every few seconds */
 const DRINK_GAP_MS = 3_000;
 const PLAYBACK_CAP_MS = 30_000;
@@ -209,8 +211,9 @@ export class Room {
     return i < 0 ? null : i;
   }
 
+  /** A player's own screen is here. A watch-only screen signed in as them (a TV, say) doesn't count. */
   private isConnected(userId: string) {
-    for (const c of this.conns.values()) if (c.conn.userId === userId) return true;
+    for (const c of this.conns.values()) if (!c.spectator && c.conn.userId === userId) return true;
     return false;
   }
 
@@ -226,7 +229,8 @@ export class Room {
 
   /** Add a connection. Seats the user if they had a seat, or takes an open one in the lobby; otherwise spectates. */
   join(conn: Conn, opts: { spectate?: boolean; since?: number } = {}): ErrorCode | null {
-    let seat = this.seatOf(conn.userId);
+    // watch only means watch only, even for a browser signed in as a seated player: it sees no hand
+    let seat = opts.spectate ? null : this.seatOf(conn.userId);
     if (seat === null && !opts.spectate && this.status === "lobby") {
       seat = this.seats.findIndex((s) => s.kind === "open");
       if (seat < 0) return "room_full";
@@ -274,7 +278,7 @@ export class Room {
     const c = this.conns.get(connId);
     if (!c) return;
     this.conns.delete(connId);
-    const seat = this.seatOf(c.conn.userId);
+    const seat = c.spectator ? null : this.seatOf(c.conn.userId);
     if (seat !== null && !this.isConnected(c.conn.userId)) {
       if (this.status === "playing") {
         this.seats[seat].left = true;
@@ -289,7 +293,7 @@ export class Room {
     const c = this.conns.get(connId);
     if (!c) return;
     this.conns.delete(connId);
-    const seat = this.seatOf(c.conn.userId);
+    const seat = c.spectator ? null : this.seatOf(c.conn.userId);
     if (seat !== null && !this.isConnected(c.conn.userId)) {
       if (this.status !== "playing") {
         const s = this.seats[seat];
@@ -482,8 +486,10 @@ export class Room {
   private sendAsk(p: Ask) {
     const s = this.seats[p.seat];
     for (const { conn, spectator } of this.conns.values()) {
-      if (!spectator && conn.userId === s.userId) conn.send({ t: "ask", askId: this.askId, ask: p, deadline: this.deadline });
-      conn.send({ t: "waiting", seat: p.seat, kind: p.kind, deadline: this.deadline });
+      const theirs = !spectator && conn.userId === s.userId;
+      if (theirs) conn.send({ t: "ask", askId: this.askId, ask: p, deadline: this.deadline });
+      // only the player knows they hold a Double-Cross or a Backup: nobody else hears whose decision it is
+      if (theirs || !SECRET_ASKS.has(p.kind)) conn.send({ t: "waiting", seat: p.seat, kind: p.kind, deadline: this.deadline });
     }
   }
 
@@ -663,7 +669,8 @@ export class Room {
     const p = g.pending;
     if (p && this.status === "playing" && this.timer !== null) {
       if (seat === p.seat && !this.seats[seat].autopilot) conn.send({ t: "ask", askId: this.askId, ask: p, deadline: this.deadline });
-      conn.send({ t: "waiting", seat: p.seat, kind: p.kind, deadline: this.deadline });
+      // only the player knows they hold a Double-Cross or a Backup: nobody else hears whose decision it is
+      else if (!SECRET_ASKS.has(p.kind)) conn.send({ t: "waiting", seat: p.seat, kind: p.kind, deadline: this.deadline });
     }
     if (this.status === "over" && this.lastOver?.game === this.games) conn.send(this.lastOver);
   }
