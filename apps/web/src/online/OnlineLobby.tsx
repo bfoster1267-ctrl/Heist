@@ -1042,7 +1042,8 @@ function RoomView({ sess, onLeave }: { sess: OnlineSession; onLeave: () => void 
   const humans = room.seats.filter((s) => s.kind === "human").length;
   // tap your own seat to change your name; a stock name (an invited friend who's new here) is asked once
   const mine = sess.seat === null ? null : room.seats[sess.seat];
-  const [editing, setEditing] = useState(() => !!mine && STOCK_NAME.test(mine.name) && !askedName());
+  // a TV table asks everyone who sits down for the name the room will see (QR joiners get an auto-name)
+  const [editing, setEditing] = useState(() => !!mine && (STOCK_NAME.test(mine.name) || !!room.tv) && !askedName());
   const [draft, setDraft] = useState("");
   useEffect(() => {
     if (editing) markAskedName();
