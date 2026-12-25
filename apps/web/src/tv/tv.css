@@ -82,3 +82,21 @@
 @media (prefers-reduced-motion: reduce) {
   .tv-seat { animation: none; }
 }
+
+/* the table turns so this turn's Boss sits in the front seat: seats glide to their new chairs */
+.tv-mode .seat {
+  transition: left 1.1s cubic-bezier(0.65, 0, 0.35, 1), top 1.1s cubic-bezier(0.65, 0, 0.35, 1), box-shadow 0.3s, border-color 0.3s;
+}
+.tv-mode .seat.boss { animation: tv-front 1.4s ease-out; }
+@keyframes tv-front {
+  0%, 60% { filter: brightness(1); }
+  80% { filter: brightness(1.35); }
+  100% { filter: brightness(1); }
+}
+/* the TV has no hand of its own */
+.tv-mode .my-hand,
+.tv-mode .my-bank { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tv-mode .seat { transition: box-shadow 0.3s, border-color 0.3s; }
+  .tv-mode .seat.boss { animation: none; }
+}

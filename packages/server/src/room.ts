@@ -122,13 +122,13 @@ const PLAYBACK_CAP_MS = 30_000;
 export class Room {
   readonly id: string;
   readonly code: string;
-  readonly players: number;
+  players: number;
   readonly stakes: number;
   readonly isPrivate: boolean;
   readonly rules: RuleOptions;
-  readonly botLevel: BotLevel;
+  botLevel: BotLevel;
   readonly ranked: boolean;
-  readonly turnMs: number;
+  turnMs: number;
   hostId: string | null = null;
   status: "lobby" | "playing" | "over" = "lobby";
   seats: Seat[];
@@ -328,6 +328,36 @@ export class Room {
   }
 
   // ------------------------------------------------------------------ game lifecycle
+
+  /** Host changes the table before a deal: seats (lobby only, never fewer than the people sitting), turn clock, bot skill. */
+  configure(userId: string, o: { players?: unknown; turnSeconds?: unknown; botLevel?: unknown }): ErrorCode | null {
+    if (userId !== this.hostId) return "not_host";
+    if (this.ranked || this.status === "playing") return "bad_state";
+    if (o.players !== undefined) {
+      const n = o.players;
+      if (typeof n !== "number" || !Number.isInteger(n) || n < 3 || n > 6 || this.status !== "lobby") return "bad_message";
+      const people = this.seats.filter((x) => x.kind !== "open");
+      if (people.length > n) return "room_full";
+      if (n !== this.players) {
+        // keep everyone in their chair when it still exists; anyone past the end moves to an open one
+        const next = Array.from({ length: n }, (_, i) => (this.seats[i] && this.seats[i].kind !== "open" ? this.seats[i] : blankSeat()));
+        for (const x of this.seats.slice(n)) if (x.kind !== "open") next[next.findIndex((y) => y.kind === "open")] = x;
+        this.seats = next;
+        this.players = n;
+      }
+    }
+    if (o.turnSeconds !== undefined) {
+      const t = o.turnSeconds;
+      if (typeof t !== "number" || !Number.isFinite(t)) return "bad_message";
+      this.turnMs = Math.round(Math.min(120, Math.max(10, t))) * 1000;
+    }
+    if (o.botLevel !== undefined) {
+      if (o.botLevel !== "easy" && o.botLevel !== "normal" && o.botLevel !== "hard") return "bad_message";
+      this.botLevel = o.botLevel;
+    }
+    this.changed();
+    return null;
+  }
 
   /** Host starts the game (or a rematch). Empty seats get bots. */
   start(userId: string | null, seed = randomInt(2 ** 31)): ErrorCode | null {

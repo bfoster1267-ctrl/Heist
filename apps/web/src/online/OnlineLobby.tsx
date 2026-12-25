@@ -992,6 +992,36 @@ function markAskedName() {
   }
 }
 
+/** The host's table settings before the deal: seats, turn clock and how the bots in empty chairs play. */
+function TableSettings({ sess }: { sess: OnlineSession }) {
+  const room = sess.room!;
+  const seated = room.seats.filter((x) => x.kind !== "open").length;
+  const pick = (o: Parameters<OnlineSession["client"]["configure"]>[0]) => {
+    click();
+    buzz("tap");
+    sess.client.configure(o);
+  };
+  const seg = <T extends string | number>(label: string, opts: [T, string][], on: T, set: (v: T) => void, off?: (v: T) => boolean) => (
+    <div className="field">
+      <span>{label}</span>
+      <div className="seg">
+        {opts.map(([v, text]) => (
+          <button key={String(v)} className={on === v ? "on" : ""} disabled={off?.(v)} onClick={() => on !== v && set(v)} aria-label={`${label}: ${text}`}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div className="table-settings">
+      {seg("Seats", [3, 4, 5, 6].map((n) => [n, String(n)] as [number, string]), room.players, (players) => pick({ players }), (n) => n < seated)}
+      {seg("Turn clock", [[15, "15s"], [30, "30s"], [60, "60s"]] as [number, string][], room.turnSeconds, (turnSeconds) => pick({ turnSeconds }))}
+      {seg("Bots", [["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]] as ["easy" | "normal" | "hard", string][], room.botLevel, (botLevel) => pick({ botLevel }))}
+    </div>
+  );
+}
+
 function RoomView({ sess, onLeave }: { sess: OnlineSession; onLeave: () => void }) {
   const room = sess.room!;
   const host = room.hostId === sess.client.userId;
@@ -1117,6 +1147,7 @@ function RoomView({ sess, onLeave }: { sess: OnlineSession; onLeave: () => void 
           </div>
           {editing && <div className="fine">Pick the name everyone at the table will see.</div>}
         </div>
+        {host && !room.ranked && <TableSettings sess={sess} />}
         {host ? (
           <button
             className="btn primary huge"
@@ -1187,6 +1218,7 @@ export function OnlineTable({ sess, onExit, onWin, onEnd, tv }: { sess: OnlineSe
         talk={tv ? undefined : talk}
         bubbleLooks={looks}
         watching={sess.seat === null}
+        follow={tv}
         away={away}
         clock={<TurnClock sess={sess} />}
         place={`Table ${room.code}`}

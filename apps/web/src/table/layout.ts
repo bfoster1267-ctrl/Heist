@@ -75,12 +75,12 @@ export function seatGrow(L: Layout, [x, y]: [number, number], n: number): React.
 
 /** Pick the canvas for the window shape and the scale that fits it. `upright`: an upright window gets
  *  the list (and turn.ts leaves it alone) rather than a felt turned sideways. */
-export function useLayout(upright = false) {
+export function useLayout(upright = false, wide = false) {
   // Fit inside the safe area so nothing sits under the notch or the home bar.
   const pick = () => {
     const ins = turnInsets(safeInsets()), vp = viewport();
     const w = vp.w - ins.left - ins.right, h = vp.h - ins.top - ins.bottom;
-    const L = upright && w / h < 0.8 ? listLayout(w, h) : w / h >= 1.85 ? LAYOUTS.wide : LAYOUTS.desk;
+    const L = wide ? LAYOUTS.wide : upright && w / h < 0.8 ? listLayout(w, h) : w / h >= 1.85 ? LAYOUTS.wide : LAYOUTS.desk;
     return { L, scale: Math.min(w / L.W, h / L.H), dx: (ins.left - ins.right) / 2, dy: (ins.top - ins.bottom) / 2 };
   };
   const [v, setV] = useState(pick);

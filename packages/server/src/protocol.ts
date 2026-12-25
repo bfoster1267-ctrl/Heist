@@ -88,6 +88,8 @@ export type ClientMsg =
   | { t: "queue"; players: number; stakes: number; ranked?: boolean }
   | { t: "unqueue" }
   | { t: "start" }
+  /** host only, before a deal: number of seats (lobby), seconds per decision, bot skill */
+  | { t: "configure"; players?: number; turnSeconds?: number; botLevel?: BotLevel }
   /** a spectator takes a free seat (or a bot's chair) before the next game */
   | { t: "sit" }
   | { t: "answer"; askId: number; answer: Answer }

@@ -86,6 +86,26 @@ describe("Room", () => {
     expect(room.info().seats[0].connected).toBe(false);
   });
 
+  it("lets only the host change seats, clock and bots before the deal", () => {
+    const { room } = setup(4);
+    const a = new TestConn("c1", "u1", "Ann");
+    const b = new TestConn("c2", "u2", "Ben");
+    const c = new TestConn("c3", "u3", "Cy");
+    room.join(a);
+    room.join(b);
+    room.join(c);
+    expect(room.configure("u2", { turnSeconds: 15 })).toBe("not_host");
+    expect(room.configure("u1", { players: 6, turnSeconds: 15, botLevel: "hard" })).toBeNull();
+    expect(room.info()).toMatchObject({ players: 6, turnSeconds: 15, botLevel: "hard" });
+    expect(room.configure("u1", { players: 3 })).toBeNull();
+    expect(room.info().seats.map((s) => s.name)).toEqual(["Ann", "Ben", "Cy"]);
+    const d = new TestConn("c4", "u4", "Di");
+    expect(room.join(d)).toBe("room_full");
+    expect(room.configure("u1", { players: 2 })).toBe("bad_message");
+    expect(room.start("u1", 5)).toBeNull();
+    expect(room.configure("u1", { turnSeconds: 60 })).toBe("bad_state");
+  });
+
   it("never tells the table who is deciding on a Double-Cross or Backup", () => {
     let checked = 0;
     for (let seed = 1; seed < 40 && checked < 3; seed++) {
