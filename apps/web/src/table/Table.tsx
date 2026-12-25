@@ -87,6 +87,8 @@ export function Table({
   talk,
   bubbleLooks,
   watching = false,
+  follow = false,
+  controller = false,
   away,
   clock,
   mistakes,
@@ -139,6 +141,10 @@ export function Table({
   bubbleLooks?: Record<number, string | undefined>;
   /** Watching, not playing (online): the table is drawn from `seat`, but it isn't yours. */
   watching?: boolean;
+  /** TV Mode: turn the table so this turn's Boss is always in the front seat (watching only) */
+  follow?: boolean;
+  /** TV Mode phone: the table is on the TV, so an upright phone always plays the list view */
+  controller?: boolean;
   /** online: seats whose player has dropped or is on autopilot */
   away?: Record<number, "away" | "bot">;
   /** online: the turn clock, shown on your action panel */
@@ -151,12 +157,15 @@ export function Table({
     listenDrinks: (got: (from: number, to: number, emoji: string) => void) => () => void;
   };
 }) {
-  const HUMAN = seat;
   const t = useSource(settings);
+  // TV Mode: the table turns so whoever's turn it is (this turn's Boss) sits in the front seat
+  const HUMAN = follow ? (t.shown?.state.boss ?? seat) : seat;
   const prefs = usePrefs();
   // a phone held upright plays upright, as a list (unless the player picked sideways in Settings)
-  const upright = prefs.upright;
-  const { L, scale, dx, dy } = useLayout(upright);
+  // TV Mode phones are the players' hands: held upright, they get the simple list view, never the felt
+  const upright = (prefs.upright || controller) && !follow;
+  // TV Mode always draws the wide table: the front seat is bottom left, and everything is bigger
+  const { L, scale, dx, dy } = useLayout(upright && !follow, follow);
   const reduce = reducedMotion(prefs);
   const canvas = useRef<HTMLDivElement>(null);
   const { flights, launch, fly, at: anchorAt } = useFlights(canvas, scale);
@@ -512,7 +521,7 @@ export function Table({
     return (
       <div className={"l-view" + (ask?.kind === "pickMark" || ask?.kind === "pickHideout" ? " picking" : "") + (roomy ? " roomy" : "")}>
         <ListTop
-          who={s!.phase !== "setup" && !s!.winners ? (s!.boss === HUMAN ? "Your turn" : `${s!.players[s!.boss].name}'s turn`) : null}
+          who={s!.phase !== "setup" && !s!.winners ? (s!.boss === HUMAN && !watching ? "Your turn" : `${s!.players[s!.boss].name}'s turn`) : null}
           step={s!.phase !== "setup" && !s!.winners ? STEPS[stepRef.current] : null}
           lastCall={s!.lastCall}
           onExit={onExit}
@@ -610,7 +619,7 @@ export function Table({
                 <span className="stakes">
                   {settings.stage ? `Stage ${settings.stage}: ${stage(settings.stage)?.name}` : settings.coached ? (lesson(settings.lesson) ? `Lesson ${lessonNo(settings.lesson)}: ${lesson(settings.lesson)!.name}` : "Coached play") : `Stakes ${settings.stakes.toLocaleString()}`} · {s.rules.rounds === 1 ? "One hand" : `First to ${s.target}`}
                 </span>
-                {s.phase !== "setup" && !s.winners && <TurnSteps who={s.boss === HUMAN ? "Your turn" : `${s.players[s.boss].name}'s turn`} step={stepRef.current} />}
+                {s.phase !== "setup" && !s.winners && <TurnSteps who={s.boss === HUMAN && !watching ? "Your turn" : `${s.players[s.boss].name}'s turn`} step={stepRef.current} />}
               </div>
             </div>
             <div className="topbar right" role="toolbar" aria-label="Table controls">

@@ -492,6 +492,9 @@ export async function startServer(o: ServerOptions = {}): Promise<HeistServer> {
         case "start":
           e = room.start(conn.userId);
           break;
+        case "configure":
+          e = room.configure(conn.userId, m);
+          break;
         case "answer":
           e = room.answer(conn.id, m.askId, m.answer);
           break;

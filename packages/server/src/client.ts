@@ -197,6 +197,10 @@ export class HeistClient {
   start() {
     this.send({ t: "start" });
   }
+  /** host, before a deal: change seats, turn clock or bot skill */
+  configure(o: { players?: number; turnSeconds?: number; botLevel?: "easy" | "normal" | "hard" }) {
+    this.send({ t: "configure", ...o });
+  }
   /** Answer the current decision. The ask stays until the game moves on, so a rejected answer can be retried. */
   answer(answer: Answer) {
     if (!this.ask) return;

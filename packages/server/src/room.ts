@@ -89,6 +89,8 @@ export interface RoomConfig {
   botLevel: BotLevel;
   /** a ranked table: people only, one game, rank points by finishing place */
   ranked?: boolean;
+  /** TV Mode: the table is on a big screen and the phones are the players' hands */
+  tv?: boolean;
 }
 
 interface Seat {
@@ -122,13 +124,14 @@ const PLAYBACK_CAP_MS = 30_000;
 export class Room {
   readonly id: string;
   readonly code: string;
-  readonly players: number;
+  players: number;
   readonly stakes: number;
   readonly isPrivate: boolean;
+  readonly tv: boolean;
   readonly rules: RuleOptions;
-  readonly botLevel: BotLevel;
+  botLevel: BotLevel;
   readonly ranked: boolean;
-  readonly turnMs: number;
+  turnMs: number;
   hostId: string | null = null;
   status: "lobby" | "playing" | "over" = "lobby";
   seats: Seat[];
@@ -147,6 +150,11 @@ export class Room {
   private deadline = 0;
   private timer: unknown = null;
   private playbackMs = 0;
+  /**
+   * Boss and Mark pick showdown cards at the same time: while the Boss picks, the Mark is asked too
+   * (askId is minus the Boss's). Their card is held here and played the moment the engine asks them.
+   */
+  private early: { seat: number; ask: Ask; askId: number; cardId: number | null } | null = null;
   /** the current decision was given the short clock because its player wasn't connected */
   private askShort = false;
   private chatTimes = new Map<string, number[]>();
@@ -160,6 +168,7 @@ export class Room {
     this.players = cfg.players;
     this.stakes = cfg.stakes;
     this.isPrivate = cfg.isPrivate;
+    this.tv = !!cfg.tv;
     this.rules = cfg.rules;
     this.botLevel = cfg.botLevel;
     this.ranked = !!cfg.ranked;
@@ -179,6 +188,7 @@ export class Room {
       players: this.players,
       stakes: this.stakes,
       isPrivate: this.isPrivate,
+      tv: this.tv,
       hostId: this.hostId,
       seats: this.seats.map((s, seat): SeatInfo => ({
         seat,
@@ -329,6 +339,36 @@ export class Room {
 
   // ------------------------------------------------------------------ game lifecycle
 
+  /** Host changes the table before a deal: seats (lobby only, never fewer than the people sitting), turn clock, bot skill. */
+  configure(userId: string, o: { players?: unknown; turnSeconds?: unknown; botLevel?: unknown }): ErrorCode | null {
+    if (userId !== this.hostId) return "not_host";
+    if (this.ranked || this.status === "playing") return "bad_state";
+    if (o.players !== undefined) {
+      const n = o.players;
+      if (typeof n !== "number" || !Number.isInteger(n) || n < 3 || n > 6 || this.status !== "lobby") return "bad_message";
+      const people = this.seats.filter((x) => x.kind !== "open");
+      if (people.length > n) return "room_full";
+      if (n !== this.players) {
+        // keep everyone in their chair when it still exists; anyone past the end moves to an open one
+        const next = Array.from({ length: n }, (_, i) => (this.seats[i] && this.seats[i].kind !== "open" ? this.seats[i] : blankSeat()));
+        for (const x of this.seats.slice(n)) if (x.kind !== "open") next[next.findIndex((y) => y.kind === "open")] = x;
+        this.seats = next;
+        this.players = n;
+      }
+    }
+    if (o.turnSeconds !== undefined) {
+      const t = o.turnSeconds;
+      if (typeof t !== "number" || !Number.isFinite(t)) return "bad_message";
+      this.turnMs = Math.round(Math.min(120, Math.max(10, t))) * 1000;
+    }
+    if (o.botLevel !== undefined) {
+      if (o.botLevel !== "easy" && o.botLevel !== "normal" && o.botLevel !== "hard") return "bad_message";
+      this.botLevel = o.botLevel;
+    }
+    this.changed();
+    return null;
+  }
+
   /** Host starts the game (or a rematch). Empty seats get bots. */
   start(userId: string | null, seed = randomInt(2 ** 31)): ErrorCode | null {
     if (userId !== null && userId !== this.hostId) return "not_host";
@@ -435,6 +475,20 @@ export class Room {
       const p = g.pending;
       if (!p) return this.finish();
       const s = this.seats[p.seat];
+      // the Mark already picked their showdown card while the Boss was picking
+      const e = this.early;
+      this.early = null;
+      if (e && e.cardId !== null && e.seat === p.seat && p.kind === "showdown" && s.kind === "human" && !s.autopilot) {
+        try {
+          g.answer(p.seat, { kind: "showdown", cardId: e.cardId });
+          this.deps.store.answered(this.gameId, { seat: p.seat, a: { kind: "showdown", cardId: e.cardId }, by: "player" });
+          s.timeouts = 0;
+          this.record(g.drainFrames());
+          continue;
+        } catch {
+          /* the hand changed after all: ask them the usual way */
+        }
+      }
       if (s.kind === "human" && !s.autopilot) return this.issueAsk();
       if (!this.botAnswers(p, s.kind === "bot" ? "bot" : "autopilot")) return;
     }
@@ -481,6 +535,24 @@ export class Room {
     this.timer = this.deps.clock.set(() => this.timedOut(id), wait);
     this.sendAsk(p);
     if (s.userId) this.deps.alert?.(s.userId, { kind: "turn", room: this });
+    this.askEarly(p);
+  }
+
+  /** While the Boss (or a busting Boss) picks a showdown card, let the other side pick theirs too. */
+  private askEarly(p: Ask) {
+    const g = this.game;
+    if (!g || p.kind !== "showdown" || (p.as !== "boss" && p.as !== "bust")) return;
+    const m = g.s.job?.mark;
+    if (m === undefined || m === null || m === p.seat) return;
+    const s = this.seats[m];
+    // no Score or Fixer in hand: the engine has them discard and draw first, so they can't pick yet
+    if (s.kind !== "human" || s.autopilot || !s.userId || !this.isConnected(s.userId) || !g.s.players[m].hand.some((c) => c.kind === "S" || c.kind === "F")) return;
+    const ask: Ask = { kind: "showdown", seat: m, as: p.as === "boss" ? "mark" : "rival" };
+    // a re-sent Boss ask (they reconnected) keeps the card the Mark already picked
+    const kept = this.early?.seat === m ? this.early.cardId : null;
+    this.early = { seat: m, ask, askId: -this.askId, cardId: kept };
+    if (kept !== null) return;
+    for (const { conn, spectator } of this.conns.values()) if (!spectator && conn.userId === s.userId) conn.send({ t: "ask", askId: -this.askId, ask, deadline: this.deadline });
   }
 
   private sendAsk(p: Ask) {
@@ -545,6 +617,14 @@ export class Room {
     if (!c || c.spectator || !g || this.status !== "playing") return "bad_state";
     const p = g.pending;
     const seat = this.seatOf(c.conn.userId);
+    const e = this.early;
+    if (e && askId === e.askId && seat === e.seat && askId === -this.askId) {
+      // the Mark's showdown card, picked while the Boss is still picking: kept until the engine asks
+      const a = sanitizeAnswer(e.ask, raw);
+      if (!a || a.kind !== "showdown" || !g.s.players[seat].hand.some((x) => x.id === a.cardId && (x.kind === "S" || x.kind === "F"))) return "bad_message";
+      e.cardId = a.cardId;
+      return null;
+    }
     if (!p || seat === null || p.seat !== seat || this.seats[seat].autopilot) return "not_your_turn";
     if (askId !== this.askId) return "stale_ask";
     const a = sanitizeAnswer(p, raw);

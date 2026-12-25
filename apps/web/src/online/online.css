@@ -249,3 +249,6 @@ button.room-seat:hover .tag.dim {
   max-width: 420px;
   width: 100%;
 }
+
+/* the host's table settings before the deal */
+.table-settings { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 12px; }

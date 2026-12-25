@@ -32,7 +32,7 @@ export function roomOptions(o: Partial<CreateRoomOptions> | undefined): RoomOpti
   const r = o?.rules;
   const rules = { bribes: r?.bribes === true, placeCrew: r?.placeCrew === true, openDeals: r?.openDeals === true };
   const botLevel = o?.botLevel === "easy" || o?.botLevel === "hard" ? o.botLevel : "normal";
-  return { players, stakes, isPrivate: o?.isPrivate === true, turnSeconds, rules, botLevel };
+  return { players, stakes, isPrivate: o?.isPrivate === true, turnSeconds, rules, botLevel, tv: o?.tv === true };
 }
 
 export class Rooms {

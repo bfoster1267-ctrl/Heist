@@ -57,11 +57,48 @@ function TvClock({ sess }: { sess: OnlineSession }) {
   );
 }
 
+/** Tonight's wins at this table, by name, counted on the TV across rematches. */
+function useTonight(sess: OnlineSession | null) {
+  const [wins, setWins] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!sess) return;
+    const counted = new Set<number>();
+    return sess.onMessage((m) => {
+      if (m.t !== "gameOver" || counted.has(m.game)) return;
+      counted.add(m.game);
+      const names = m.winners.map((w) => sess.room?.seats[w]?.name).filter((n): n is string => !!n);
+      setWins((x) => {
+        const y = { ...x };
+        for (const n of names) y[n] = (y[n] ?? 0) + 1;
+        return y;
+      });
+    });
+  }, [sess]);
+  return wins;
+}
+
+function Tonight({ wins }: { wins: Record<string, number> }) {
+  const rows = Object.entries(wins).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return null;
+  return (
+    <div className="tv-tonight">
+      <div className="tv-tonight-head">Tonight</div>
+      {rows.map(([name, n]) => (
+        <div key={name} className="tv-tonight-row">
+          <span>{name}</span>
+          <b>{n}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function TvMode({ onExit }: { onExit: () => void }) {
   const [code, setCode] = useState(codeFromUrl);
   const [sess, setSess] = useState<OnlineSession | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useSession(sess);
+  const wins = useTonight(sess);
   // a wrong code comes back as an error; let them try another
   useEffect(() => {
     if (sess && sess.error && !sess.room) {
@@ -95,6 +132,7 @@ export function TvMode({ onExit }: { onExit: () => void }) {
       <div className="tv-mode playing">
         <OnlineTable tv sess={sess} onExit={onExit} onWin={() => {}} />
         <TvClock sess={sess} />
+        <Tonight wins={wins} />
         {sess.status !== "online" && <div className="online-banner top">Reconnecting...</div>}
       </div>
     );
@@ -123,6 +161,7 @@ export function TvMode({ onExit }: { onExit: () => void }) {
             </div>
           ))}
         </div>
+        <Tonight wins={wins} />
         <div className="tv-fine">
           {people.length} of {room.players} seated · empty seats get bots · {room.turnSeconds}-second turns · the host deals from their phone
         </div>
