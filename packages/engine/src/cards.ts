@@ -42,7 +42,7 @@ export function makeJobDeck(): Card[] {
 export const ROLES: { id: RoleId; name: string; text: string }[] = [
   { id: "muscle", name: "The Muscle", text: "As Boss or Mark: +1." },
   { id: "getaway", name: "The Getaway Driver", text: "Take 2 crew out of the Pen each turn, not 1." },
-  { id: "safecracker", name: "The Safecracker", text: "Win as Boss: loot is $6, and the Mark sends 2 crew from another hideout to the Pen." },
+  { id: "safecracker", name: "The Safecracker", text: "Win as Boss: bank the top 2 Job cards, and the Mark sends 2 crew from another hideout to the Pen." },
   { id: "mastermind", name: "The Mastermind", text: "As Boss, skip the flip and pick the Mark. Their home turf is only +2." },
   { id: "forger", name: "The Forger", text: "Once per game, after the reveal: change your Score card to any number in the discard pile." },
   { id: "pickpocket", name: "The Pickpocket", text: "Whenever loot is paid, bank the top Job card." },

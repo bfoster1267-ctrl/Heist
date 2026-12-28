@@ -69,6 +69,30 @@ describe("Heist engine", () => {
     }
   });
 
+  it("banks the top 2 Job cards for a Safecracker who wins as Boss, even when the Mark is broke", () => {
+    let wins = 0, broke = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const { g, bots } = botGame(4, 3000 + seed);
+      // bots rank the Safecracker last, so keep it for whoever is offered it
+      while (g.pending?.kind === "keepRole") {
+        const p = g.pending;
+        g.answer(p.seat, p.options.includes("safecracker") ? { kind: "keepRole", role: "safecracker" } : bots.get(p.seat)!.answer(g, p));
+      }
+      runBots(g, bots);
+      g.frames.forEach((f, i) => {
+        if (f.ev.t !== "loot" || f.state.players[f.ev.to].role !== "safecracker") return;
+        const boss = f.ev.to;
+        const cuts = g.frames.slice(i + 1, i + 8).filter((x) => x.ev.t === "cut" && x.ev.seat === boss && x.msg.includes("cracks the safe"));
+        if (g.s.endReason === "last_call" && cuts.length < 2) return; // the deck ran out for the last time
+        expect(cuts.length).toBe(2);
+        wins++;
+        if (f.ev.amount === 0) broke++;
+      });
+    }
+    expect(wins).toBeGreaterThan(0);
+    expect(broke).toBeGreaterThan(0);
+  });
+
   it("replays exactly from the seed and the answer log", () => {
     const { g, bots } = botGame(5, 77);
     runBots(g, bots);

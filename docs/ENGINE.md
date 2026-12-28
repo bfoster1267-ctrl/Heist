@@ -129,7 +129,8 @@ bribes, the sim's Fixer deal habit (always ask for the Foothold), and bots no lo
 What's left, and why:
 
 - The sim's Mastermind still flips for the Mark and the Mark keeps +3, and its Safecracker loot is $3. The engine
-  follows the printed cards (Mastermind picks the Mark, Mark only +2; Safecracker loot $6). Switching the engine
+  follows the printed cards (Mastermind picks the Mark, Mark only +2; Safecracker loot was $6 when this was measured,
+  and since 2026-12-28 it is the normal $3 plus the top 2 Job cards banked). Switching the engine
   to the sim's version moves 4-6 players to within 1 to 2 points of the sim.
 - 3 players stays about 3 to 4 points under the sim with every difference above removed; no single cause found
   (hits, busts, Boss win rate, stuck hands, Fixer deals and Wanted hits all match per turn).
