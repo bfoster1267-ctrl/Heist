@@ -803,11 +803,12 @@ export class HeistGame {
         }
       }
       const safe = this.role(boss) === "safecracker";
-      const paid = this.pay(mark, safe ? 2 * LOOT : LOOT, boss);
+      const paid = this.pay(mark, LOOT, boss);
       const note = already.length ? ` ${already.join(" and ")} already had a Foothold there, so no new one: their crew all went home.` : "";
       this.emit({ t: "loot", from: mark, to: boss, amount: paid }, (paid ? `${this.name(mark)} pays $${paid} loot.` : `${this.name(mark)} has no cash to pay loot.`) + note);
       if (paid) for (const p of s.players) if (p.role === "pickpocket") this.bankTop(p.seat, "the Pickpocket skims the loot");
       if (safe) {
+        for (let i = 0; i < 2; i++) this.bankTop(boss, "the Safecracker cracks the safe");
         const others = s.players[mark].hideouts.filter((h, i) => i !== j.hideout && h[mark] > 0);
         if (others.length) {
           const h = others.reduce((m, x) => (x[mark] > m[mark] ? x : m));
