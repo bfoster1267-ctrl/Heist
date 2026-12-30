@@ -475,6 +475,7 @@ export function Table({
           sel={sel}
           setSel={setSel}
           answer={play}
+          plain={first}
           coach={
             coached && !s.winners ? (
               <CoachLine s={s} ask={ask} idea={idea} pick={t.game ? coachPick(t.game, ask) : null} cheer={cheer} plain={first} onIdea={() => idea && setRead((x) => x.filter((r) => r !== idea.title))} />
