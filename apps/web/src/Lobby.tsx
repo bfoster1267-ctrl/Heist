@@ -8,7 +8,6 @@ import { isStandalone } from "./appShell";
 import { onCrazyGames } from "./crazygames";
 import { setPrefs, usePrefs } from "./prefs";
 import { REFILL_TO, STAKES } from "./wallet";
-import { ChallengeBanner } from "./daily/ChallengeBanner";
 import { MobileInstallModal, isMobileDevice } from "./arcade/MobileInstallModal";
 import { t } from "./i18n";
 import { click } from "./sound";
@@ -216,7 +215,7 @@ export function Lobby({
       <button className="lobby-gear" onClick={() => setSettings(true)} aria-label={t("settings.title")}>
         ⚙
       </button>
-      {onOpenPro && (
+      {onOpenPro && !newbie && (
         <button
           className={"lobby-pro-btn" + (isPro ? " active" : "")}
           onClick={() => {
@@ -251,29 +250,10 @@ export function Lobby({
         <div className="lobby-hero">
           {newbie ? (
             <>
-              <button
-                type="button"
-                className="btn primary lobby-big"
-                onClick={coach}
-              >
-                {t("lobby.learn_heist")}
-                <span className="lobby-sub">{t("lobby.learn_heist_sub")}</span>
+              <button type="button" className="btn primary lobby-big" onClick={coach}>
+                {t("lobby.first_hand", "Play your first hand")}
+                <span className="lobby-sub">{t("lobby.first_hand_sub", "3 minutes · a coach shows you")}</span>
               </button>
-
-              <button
-                type="button"
-                className="btn lobby-big"
-                onClick={() => setGames(true)}
-              >
-                {t("lobby.play_solo_hub")}
-                <span className="lobby-sub">{t("lobby.play_solo_hub_sub")}</span>
-              </button>
-
-              {onSignIn && (
-                <button className="lobby-change" onClick={onSignIn}>
-                  {t("lobby.have_account")}
-                </button>
-              )}
             </>
           ) : (
             <>
@@ -307,25 +287,36 @@ export function Lobby({
           )}
         </div>
 
-        {onOpenDaily && (
-          <div className="lobby-daily-wrap">
-            <ChallengeBanner progress={progress} onOpenDaily={onOpenDaily} />
-          </div>
-        )}
-
         <div className="lobby-modes">
           {(onSolitaire || onFreeCell || onTriPeaks || onErs || onSpider || onPyramid || onYukon || onScoundrel || onCheckers || onMinesweeper || onSudoku || onHearts || onSpades) && (
             <Mode
               icon="cards"
-              label={t("lobby.solo_arcade")}
-              sub={t("lobby.arcade_count_sub", { count: 13 }, `13 ${t("arcade.tab_all")} · ${t("lobby.arcade_sub")}`)}
+              label={t("lobby.more_games", "More games")}
+              sub={t("lobby.more_games_sub", "Solitaire, Spades, daily deal and more")}
               onClick={() => setGames(true)}
             />
           )}
-          <Mode icon="map" label={t("lobby.campaign")} sub={newbie ? t("lobby.first_lesson_sub") : t("campaign.stages_count", { cleared: Math.min(cleared, STAGES.length), total: STAGES.length })} disabled={newbie} onClick={() => setCamp(true)} />
-          <Mode icon="book" label={t("lobby.how_to_play")} sub={newbie ? t("lobby.the_rules") : nextLesson ? t("lobby.lesson_next", { lesson: lessonNo(nextLesson) ?? 1, total: LESSONS.length }) : t("lobby.coach_rules")} onClick={() => (newbie ? setRules(true) : setLearn(true))} />
+          {/* a new player sees one way into Heist and one into the other games; the rest waits for their first hand */}
+          {!newbie && <Mode icon="map" label={t("lobby.campaign")} sub={t("campaign.stages_count", { cleared: Math.min(cleared, STAGES.length), total: STAGES.length })} onClick={() => setCamp(true)} />}
+          {!newbie && <Mode icon="book" label={t("lobby.how_to_play")} sub={nextLesson ? t("lobby.lesson_next", { lesson: lessonNo(nextLesson) ?? 1, total: LESSONS.length }) : t("lobby.coach_rules")} onClick={() => setLearn(true)} />}
         </div>
-        <InstallHint />
+        {newbie && (
+          <div className="lobby-links">
+            <button className="lobby-change" onClick={() => setRules(true)}>
+              {t("lobby.how_to_play")}
+            </button>
+            {onSignIn && (
+              <>
+                <span aria-hidden>·</span>
+                <button className="lobby-change" onClick={onSignIn}>
+                  {t("lobby.sign_in", "Sign in")}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {/* the install nudge waits until someone has played a couple of games */}
+        {(progress?.stats.games ?? 0) + (progress?.coachGames ?? 0) >= 2 && <InstallHint />}
         <div className="fine">
           {t("lobby.play_money")} ·{" "}
           <a className="lobby-privacy" href="./terms.html" target="_blank" rel="noreferrer">

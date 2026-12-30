@@ -253,11 +253,11 @@ export function Seat({
           </span>
           <span className="stat-k">Home</span>
         </span>
-        <span className="stat dim" data-tip="Crew in the Pen\nCaught crew. One leaves the Pen each turn.">
+        <span className="stat dim pen" data-tip="Crew in the Pen\nCaught crew. One leaves the Pen each turn.">
           <span className="stat-v">{P.pen}</span>
           <span className="stat-k">Pen</span>
         </span>
-        <span className="stat dim" data-tip="Crew in reserve\nNot on the table yet. Hire them with cash.">
+        <span className="stat dim spare" data-tip="Crew in reserve\nNot on the table yet. Hire them with cash.">
           <span className="stat-v">{P.reserve}</span>
           <span className="stat-k">Spare</span>
         </span>

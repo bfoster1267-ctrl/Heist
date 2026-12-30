@@ -14,7 +14,7 @@ import { FirstWin } from "../account/FirstWin";
 import { Bubbles, ChatTray, useBubbles } from "./Chat";
 import { botRound, DrinkLayer, DRINKS, useDrinks } from "./Drinks";
 import { isVault } from "../vault";
-import { Coach, CoachIdea, CoachLine, MistakeCheck, Walkthrough } from "./Coach";
+import { Coach, CoachIdea, CoachLine, GoalCard, MistakeCheck, Walkthrough } from "./Coach";
 import { autoPick, checkMove, coachPick, FIRST_HAND, ideaFor, lesson, lessonNo, lessonOpen, type MistakeCounts, type MistakeId } from "@heist/profile";
 import { FlightLayer, useFlights } from "./Flights";
 import { JobZone } from "./JobZone";
@@ -252,7 +252,17 @@ export function Table({
 
   // Coached play lessons: a decision the lesson hasn't handed you yet, the coach plays for you
   const lessonOn = !!settings.coached && !!settings.lesson && !watching && !coachOff;
-  const autoAsk = lessonOn && s && t.ask && !walk && !s.winners && !lessonOpen(settings.lesson, s, t.ask) ? t.ask : null;
+  // A new player's first hand: it opens on the goal card (their first tap), shows fewer stats and buttons,
+  // and hurries through the moves the coach plays for them.
+  const first = !!settings.coached && settings.lesson === FIRST_HAND && !watching;
+  const [goal, setGoal] = useState(() => first && useSource === useTable);
+  const autoAsk = lessonOn && s && t.ask && !walk && !goal && !s.winners && !lessonOpen(settings.lesson, s, t.ask) ? t.ask : null;
+  useEffect(() => {
+    if (!first || coachOff) return;
+    if (autoAsk) t.setSpeed(2);
+    else if (t.ask) t.setSpeed(1); // the learner's own decisions, and what follows them, at normal speed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first, coachOff, !!autoAsk, !!t.ask]);
   useEffect(() => {
     if (!autoAsk) return;
     const id = window.setTimeout(() => {
@@ -374,7 +384,7 @@ export function Table({
   }, [t.shown?.key, L, scale, prefs.textSize, s?.n]);
 
   if (!s) return <div className="loading">Shuffling…</div>;
-  const ask = walk ? null : t.ask;
+  const ask = walk || goal ? null : t.ask;
   const coached = !!settings.coached && !watching && !coachOff;
   const idea = coached && ask && !autoAsk ? ideaFor(settings.lesson, s, ask, taught) : undefined;
   /** Every answer from this seat goes through here, so Coached play can catch a mistake first. */
@@ -467,7 +477,7 @@ export function Table({
           answer={play}
           coach={
             coached && !s.winners ? (
-              <CoachLine s={s} ask={ask} idea={idea} pick={t.game ? coachPick(t.game, ask) : null} cheer={cheer} onIdea={() => idea && setRead((x) => x.filter((r) => r !== idea.title))} />
+              <CoachLine s={s} ask={ask} idea={idea} pick={t.game ? coachPick(t.game, ask) : null} cheer={cheer} plain={first} onIdea={() => idea && setRead((x) => x.filter((r) => r !== idea.title))} />
             ) : undefined
           }
         />
@@ -519,14 +529,14 @@ export function Table({
     };
     const speeds: Record<number, string> = { 1: "Speed 1x", 2: "Speed 2x", 4: "Speed 4x" };
     return (
-      <div className={"l-view" + (ask?.kind === "pickMark" || ask?.kind === "pickHideout" ? " picking" : "") + (roomy ? " roomy" : "")}>
+      <div className={"l-view" + (ask?.kind === "pickMark" || ask?.kind === "pickHideout" ? " picking" : "") + (roomy ? " roomy" : "") + (first ? " first-hand" : "")}>
         <ListTop
           who={s!.phase !== "setup" && !s!.winners ? (s!.boss === HUMAN && !watching ? "Your turn" : `${s!.players[s!.boss].name}'s turn`) : null}
           step={s!.phase !== "setup" && !s!.winners ? STEPS[stepRef.current] : null}
           lastCall={s!.lastCall}
           onExit={onExit}
-          onSkip={t.skip}
-          chat={watching ? undefined : { on: showChat, toggle: () => setShowChat(!showChat) }}
+          onSkip={first ? undefined : t.skip}
+          chat={watching || first ? undefined : { on: showChat, toggle: () => setShowChat(!showChat) }}
           menu={[
             { key: "speed", label: speeds[t.speed] ?? `Speed ${t.speed}x`, act: () => t.setSpeed(t.speed === 1 ? 2 : t.speed === 2 ? 4 : 1) },
             { key: "log", label: "Game log", on: showLog, act: () => setShowLog(!showLog) },
@@ -588,7 +598,7 @@ export function Table({
         style={{ "--ts": prefs.textSize } as React.CSSProperties}
       >
         <motion.div className="shaker" animate={shake}>
-        <div className={`canvas l-${L.name} p${settings.players}${wide && settings.players >= 5 ? " crowd" : ""}`} ref={canvas} style={{ width: L.W, height: L.H, transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${scale})` }}>
+        <div className={`canvas l-${L.name} p${settings.players}${wide && settings.players >= 5 ? " crowd" : ""}${first ? " first-hand" : ""}`} ref={canvas} style={{ width: L.W, height: L.H, transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${scale})` }}>
           <LayoutGroup>
             {list && listView}
             {!list && (
@@ -631,10 +641,12 @@ export function Table({
               >
                 {t.speed}x<span className="ib-k">Speed</span>
               </button>
-              <button className="icon-btn labeled" onClick={t.skip} aria-label="Skip to my next decision" data-tip="Skip to my next decision (S)">
-                ⏭<span className="ib-k">Skip</span>
-              </button>
-              {!watching && (
+              {!first && (
+                <button className="icon-btn labeled" onClick={t.skip} aria-label="Skip to my next decision" data-tip="Skip to my next decision (S)">
+                  ⏭<span className="ib-k">Skip</span>
+                </button>
+              )}
+              {!watching && !first && (
                 <button className={"icon-btn labeled" + (showChat ? " on" : "")} aria-pressed={showChat} onClick={() => setShowChat(!showChat)} aria-label="Emotes, chat and drinks" data-tip="Emotes, chat and drinks">
                   💬<span className="ib-k">Chat</span>
                 </button>
@@ -838,6 +850,7 @@ export function Table({
             )}
           </AnimatePresence>
 
+          <GoalCard open={goal && !s.winners} target={s.target} onGo={() => setGoal(false)} />
           <Walkthrough s={s} lessonOn={lessonOn} canvas={canvas} scale={scale} open={walk && !s.winners} onClose={() => setWalk(false)} />
           <TooltipLayer canvas={canvas} scale={scale} H={L.H} />
 

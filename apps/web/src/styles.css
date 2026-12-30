@@ -5453,3 +5453,44 @@ html.turned .lobby-settings-back .settings {
     animation: none;
   }
 }
+
+/* new player's lobby: How to play and Sign in as two quiet links under the buttons */
+.lobby-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  color: var(--gold2);
+}
+.lobby-links .lobby-change {
+  margin-top: 0;
+}
+
+/* first hand: the goal card's diamonds (the same ones on your seat) and the Boss line */
+.coach-goal-pips {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-size: 34px;
+  color: var(--gold2);
+  margin-bottom: 10px;
+  line-height: 1;
+}
+.coach-goal-boss {
+  display: block;
+  margin-top: 12px;
+  opacity: 0.85;
+  font-size: 0.9em;
+}
+
+/* a new player's first hand: Pen and Spare wait for later lessons (cash and crew at home are what matter) */
+.first-hand .l-stat.pen,
+.first-hand .l-stat.spare,
+.first-hand .stat.pen,
+.first-hand .stat.spare {
+  display: none;
+}
+.first-hand .l-stats.four {
+  grid-template-columns: repeat(2, 1fr);
+}

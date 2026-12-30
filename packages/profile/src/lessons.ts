@@ -47,6 +47,10 @@ const TARGET: Idea = { hand: 2, kinds: ["pickHideout", "pickMark"], title: "Pick
 const JOIN: Idea = { hand: 0, kinds: ["join"], title: "Pick a side", text: "When two rivals fight, you can join. Back the Boss to grab a Foothold, or defend the Mark to bank a Cut. Staying out is fine too." };
 const CASH: Idea = { hand: 1, kinds: ["bank", "hire"], at: ["bank"], title: "Cash and crew", text: "Cards you bank turn into cash. Spend $3 to hire another crew. Keep your best Score in hand to fight with." };
 const ACTION: Idea = { hand: 2, kinds: ["action", "again"], at: ["action"], title: "Hit, bust or lay low", text: "Now you choose your move. Hit a rival, bust a rival's Foothold out of your own hideout, or lay low when your hand is weak. A Bust button shows the rival's crew shape and which of your hideouts they're in." };
+// The first hand says the same two ideas in fewer words, one new word each (the goal card already named
+// Footholds). The Pen, ties and home turf wait for the next lessons and the coach's tips.
+const FIRST_SEND: Idea = { ...SEND, text: "Each crew you send adds +1 to your side. Win, and one of them stays in that hideout: a Foothold." };
+const FIRST_FIGHT: Idea = { ...FIGHT, text: "Pick a card to fight with. Both sides flip. Your card plus your crew: the higher total wins." };
 /** what an earlier lesson taught: yours from the start, not explained again */
 const known = (...ideas: Idea[]): Idea => ({ hand: 0, kinds: ideas.flatMap((i) => i.kinds), title: "", text: "" });
 
@@ -61,7 +65,7 @@ export const LESSONS: Lesson[] = [
     name: "Your first hand",
     blurb: "Lesson 1 of 5. One hand: the coach plays most of it and shows you the fight.",
     rules: { noRoles: true, scoresOnly: true, noBets: true, turns: 1 },
-    ideas: [FIGHT, SEND],
+    ideas: [FIRST_FIGHT, FIRST_SEND],
   },
   {
     n: 1,
