@@ -59,6 +59,7 @@ export function ActionPanel({
   answer,
   clock,
   coach,
+  plain,
 }: {
   ask: Ask;
   s: GameState;
@@ -70,6 +71,8 @@ export function ActionPanel({
   clock?: ReactNode;
   /** Coached play: the coach's short read, sitting just above the decision buttons */
   coach?: ReactNode;
+  /** a new player's first hand: the same choices in plainer words (no home turf, no Pen, no Fixers) */
+  plain?: boolean;
 }) {
   const [n, setN] = useState(1);
   const [n2, setN2] = useState(0);
@@ -117,7 +120,12 @@ export function ActionPanel({
   // Already have crew in the job's hideout? Winning leaves no new Foothold there, so all of yours come home.
   const alreadyIn = !!j && j.kind === "hit" && s.players[j.mark].hideouts[j.hideout][seat] > 0;
   const odds = j && j.kind === "hit" ? jobBases(s, j) : null;
-  const oddsLine = odds && j ? (
+  const mine = odds && j ? (j.boss === seat ? { me: odds.b, them: odds.m } : { me: odds.m, them: odds.b }) : null;
+  const oddsLine = plain && mine ? (
+    <div className="odds">
+      Your side <b>{mine.me}</b> vs their side <b>{mine.them}</b> <span className="dim">before the cards</span>
+    </div>
+  ) : odds && j ? (
     <div className="odds">
       Boss side <b>{odds.b}</b> vs Mark side <b>{odds.m}</b> <span className="dim">(crew{j.kind === "hit" ? `, home turf +${s.players[j.boss].role === "mastermind" ? 2 : HOME_TURF}` : ""}) plus the cards</span>
     </div>
@@ -327,7 +335,9 @@ export function ActionPanel({
             </Btn>
           </div>
           <div className="hint">
-            {alreadyIn
+            {plain
+              ? "Win: 1 of your crew stays there as a Foothold. Lose: your crew get locked up for a while."
+              : alreadyIn
               ? "You already have a Foothold in this hideout, so a win adds none: all your crew come home. Lose and they all go to the Pen."
               : "Win: 1 of your crew stays in this hideout as a Foothold and the rest come home. Lose: they all go to the Pen."}
           </div>
@@ -431,16 +441,17 @@ export function ActionPanel({
       );
       break;
     case "showdown": {
-      title = ask.as === "bust" || ask.as === "rival" ? "Bust: lay a card face down" : "Showdown: lay a card face down";
+      title = ask.as === "bust" || ask.as === "rival" ? "Bust: lay a card face down" : plain ? "The fight: pick a card" : "Showdown: lay a card face down";
       const c = P.hand.find((x) => x.id === sel[0]);
       body = (
         <>
           {oddsLine}
           {(ask.as === "bust" || ask.as === "rival") && <div className="hint">Card plus your crew in that hideout. A Fixer counts as 0 here.</div>}
-          {ask.as !== "bust" && ask.as !== "rival" && <div className="hint">Score vs Score: higher total wins, tie to the Mark. A Score beats a Fixer. Fixer vs Fixer: make a deal.</div>}
+          {ask.as !== "bust" && ask.as !== "rival" && plain && <div className="hint">Your card plus your crew. Higher total wins.</div>}
+          {ask.as !== "bust" && ask.as !== "rival" && !plain && <div className="hint">Score vs Score: higher total wins, tie to the Mark. A Score beats a Fixer. Fixer vs Fixer: make a deal.</div>}
           <div className="btns">
             <Btn kind="primary big" disabled={!c} onClick={() => answer({ kind: "showdown", cardId: c!.id })}>
-              {c ? `Lay down ${cardLabel(c)}` : "Tap a Score or Fixer"}
+              {c ? `Lay down ${cardLabel(c)}` : plain ? "Tap a card" : "Tap a Score or Fixer"}
             </Btn>
           </div>
         </>

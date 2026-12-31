@@ -126,10 +126,10 @@ export function BossCard({ s, seat, tag, away, onPeek, acting }: Who & { acting?
         <Stat k="Cards" tip={TIPS.cards}>
           {P.hand.length}
         </Stat>
-        <Stat k="Pen" cls="dim" tip={TIPS.pen}>
+        <Stat k="Pen" cls="dim pen" tip={TIPS.pen}>
           {P.pen}
         </Stat>
-        <Stat k="Spare" cls="dim" tip={TIPS.spare}>
+        <Stat k="Spare" cls="dim spare" tip={TIPS.spare}>
           {P.reserve}
         </Stat>
       </div>
@@ -250,10 +250,10 @@ export function MySeat({ s, seat, onPeek, me, acting }: Who & { me: boolean; act
           <Stat k="Home" anchor={`home-${seat}`} tip={TIPS.home}>
             {homeOf(s, seat)}
           </Stat>
-          <Stat k="Pen" cls="dim" tip={TIPS.pen}>
+          <Stat k="Pen" cls="dim pen" tip={TIPS.pen}>
             {P.pen}
           </Stat>
-          <Stat k="Spare" cls="dim" tip={TIPS.spare}>
+          <Stat k="Spare" cls="dim spare" tip={TIPS.spare}>
             {P.reserve}
           </Stat>
         </div>
@@ -323,7 +323,8 @@ export function ListTop({
   who: string | null;
   step: string | null;
   onExit: () => void;
-  onSkip: () => void;
+  /** left out in a new player's first hand */
+  onSkip?: () => void;
   /** left out while watching */
   chat?: { on: boolean; toggle: () => void };
   menu: { label: string; key: string; on?: boolean; act: () => void }[];
@@ -340,9 +341,11 @@ export function ListTop({
         {step && <span className="l-turn-step">{step}</span>}
         {lastCall && <span className="l-turn-last">LAST CALL</span>}
       </div>
-      <button className="icon-btn labeled" onClick={onSkip} aria-label="Skip to my next decision">
-        ⏭<span className="ib-k">Skip</span>
-      </button>
+      {onSkip && (
+        <button className="icon-btn labeled" onClick={onSkip} aria-label="Skip to my next decision">
+          ⏭<span className="ib-k">Skip</span>
+        </button>
+      )}
       {chat && (
         <button className={"icon-btn labeled" + (chat.on ? " on" : "")} aria-pressed={chat.on} onClick={chat.toggle} aria-label="Emotes, chat and drinks">
           💬<span className="ib-k">Chat</span>

@@ -175,6 +175,43 @@ export function Coach({ ask, blocked }: { ask: Ask | null; blocked: boolean }) {
   );
 }
 
+/**
+ * The first hand opens on the goal, in plain words, before anything moves: the new player's first tap comes
+ * within a second or two, and they know what they're playing for while the coach sets up their turn.
+ */
+export function GoalCard({ open, target, onGo }: { open: boolean; target: number; onGo: () => void }) {
+  useLanguage();
+  return (
+    <AnimatePresence>
+      {open && (
+        <CoachCard
+          key="goal"
+          tone="live"
+          title={t("coach.goal.title", "Your goal")}
+          label={t("coach.goal.title", "Your goal")}
+          actions={
+            <>
+              <span style={{ flex: 1 }} />
+              <button className="btn primary" autoFocus data-track="first-goal" onClick={onGo}>
+                {t("coach.goal.go", "Let's go")}
+              </button>
+              <span style={{ flex: 1 }} />
+            </>
+          }
+        >
+          <span className="coach-goal-pips" aria-hidden>
+            {Array.from({ length: target }, (_, i) => (
+              <span key={i}>◇</span>
+            ))}
+          </span>
+          {t("coach.goal.text", "Plant your crew in rivals' hideouts. Each one that stays is a Foothold. Fill your 3 diamonds first to win.")}
+          <span className="coach-goal-boss">{t("coach.goal.boss", "This turn you're the Boss: you rob a rival. The coach sets it up, you make the big calls.")}</span>
+        </CoachCard>
+      )}
+    </AnimatePresence>
+  );
+}
+
 /** Coached play: a new idea gets the whole screen once. Next hands the decision back to you. */
 export function CoachIdea({ idea, onNext, onOff }: { idea: Idea | undefined; onNext: () => void; onOff: () => void }) {
   useLanguage();
@@ -212,9 +249,10 @@ export function CoachIdea({ idea, onNext, onOff }: { idea: Idea | undefined; onN
  * of the panel, so it moves with it and never covers a choice. The coach's own pick stays hidden until you
  * ask for a hint, and a good move gets a cheer.
  */
-export function CoachLine({ s, ask, idea, pick, cheer, onIdea }: { s: GameState; ask: Ask; idea?: Idea; pick: Answer | null; cheer: string | null; onIdea: () => void }) {
+export function CoachLine({ s, ask, idea, pick, cheer, onIdea, plain }: { s: GameState; ask: Ask; idea?: Idea; pick: Answer | null; cheer: string | null; onIdea: () => void; plain?: boolean }) {
   useLanguage();
-  const tip = coachTip(s, ask);
+  // plain: the first hand, where the idea card already said it in fewer words (the tip's numbers come later)
+  const tip = plain ? null : coachTip(s, ask);
   const said = pick ? describePick(s, ask, pick) : "";
   const [hint, setHint] = useState(false);
   if (!tip && !cheer && !idea) return null;
@@ -223,7 +261,7 @@ export function CoachLine({ s, ask, idea, pick, cheer, onIdea }: { s: GameState;
       {cheer && <div className="coach-cheer">{cheer}</div>}
       {tip && (
         <div className="coach-line-text">
-          <b>{t("lobby.coach_rules", "Coach")}:</b> {tip}
+          <b>{t("coach.label", "Coach")}:</b> {tip}
         </div>
       )}
       {hint && said ? (
